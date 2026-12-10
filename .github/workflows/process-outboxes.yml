@@ -1,0 +1,48 @@
+name: Process PaySplit outboxes
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paysplit-outboxes
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SMTP_FROM_EMAIL: ${{ secrets.SMTP_FROM_EMAIL }}
+      SMTP_STARTTLS: ${{ secrets.SMTP_STARTTLS || 'true' }}
+      SMTP_USE_SSL: ${{ secrets.SMTP_USE_SSL || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Process automatic split jobs
+        run: python -m app.workers.splits --once
+      - name: Process Paystack sandbox refunds
+        run: |
+          if [[ "$PAYSTACK_SECRET_KEY" != sk_test_* ]]; then
+            echo "Set PAYSTACK_SECRET_KEY to a Paystack test secret in repository Actions secrets." >&2
+            exit 1
+          fi
+          python -m app.workers.refunds --once
+      - name: Send queued notification emails
+        if: ${{ env.SMTP_HOST != '' && env.SMTP_FROM_EMAIL != '' }}
+        run: python -m app.workers.email --once

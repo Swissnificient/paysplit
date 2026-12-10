@@ -1,0 +1,43 @@
+name: Deploy privacy policy
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "docs/privacy/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Ensure the policy is complete
+        run: |
+          if grep -nE '\[[A-Z][A-Z /-]+\]' docs/privacy/index.html; then
+            echo "Replace all bracketed policy placeholders before publishing." >&2
+            exit 1
+          fi
+      - name: Upload privacy policy
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - name: Publish site
+        id: deployment
+        uses: actions/deploy-pages@v4

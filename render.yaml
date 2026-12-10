@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: paysplit-api
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: AUTO_CREATE_TABLES
+        value: "false"
+      - key: ENABLE_TRANSFERS
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: BENEFICIARY_ENCRYPTION_KEY
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: SMILE_ID_PARTNER_ID
+        sync: false
+      - key: SMILE_ID_API_KEY
+        sync: false
+      - key: SMILE_ID_BASE_URL
+        value: https://testapi.smileidentity.com
+      - key: SMILE_ID_PRIVACY_POLICY_URL
+        sync: false
