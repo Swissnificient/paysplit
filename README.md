@@ -130,6 +130,8 @@ python scripts/demo.py
 
 The demo signs a synthetic local pay-in webhook and runs one automatic split; it does not call Paystack or initiate a bank transfer.
 
+Recorded walkthrough: [PaySplit submission demo](docs/demo/paysplit-submission-demo.webm). It shows a local synthetic user registration, signed test webhook, automatic split, receipt, statement, and wallet balance verification. It does not call external providers or move real money.
+
 Regenerate the checked-in OpenAPI schema after changing routes:
 
 ```powershell
